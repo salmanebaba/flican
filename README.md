@@ -162,6 +162,22 @@ automatically according to its metadata during scanning. Available options:
 
 See [TRIVY_DATABASE.md](docs/TRIVY_DATABASE.md) for modes and recorded evidence.
 
+## Summarize source scan findings
+
+`flican explain` reads a verified standalone source scan and sends the selected
+findings' metadata to one LiteLLM endpoint. Set a profile under `ai.profiles`
+in the scanned project's `flican.yaml`, then pass the run directory printed by
+`flican scan`.
+
+```bash
+flican explain .flican/runs/RUN_ID --profile gateway
+```
+
+Add `--finding N` to select the Nth scanner listed in the report. Flican prints
+the Trivy remediation list directly from scanner metadata. Review AI-generated
+text against the report, which supplies the severities and fix versions.
+The [AI guide](docs/AI_EXPLANATIONS.md) covers hosted models and local vLLM.
+
 ## Optional commands
 
 | Command | Purpose |
@@ -169,6 +185,7 @@ See [TRIVY_DATABASE.md](docs/TRIVY_DATABASE.md) for modes and recorded evidence.
 | `flican test PROJECT` | Run the declared application test command in a container |
 | `flican build PROJECT` | Build an OCI archive with the available BuildKit backend |
 | `flican pipeline run PROJECT` | Chain source checks, optional tests, build, and image checks; `--image-input` accepts an existing image |
+| `flican explain RUN_PATH --profile NAME [--finding SCANNER_NUMBER]` | Summarize findings and prioritize fixes through a [LiteLLM gateway](docs/AI_EXPLANATIONS.md) |
 | `flican platform up`, `status`, `stop` | Manage the local DefectDojo stack |
 | `flican dojo init PROJECT`, `flican dojo sync RUN_PATH` | Initialize contexts and synchronize attested local source scans |
 
@@ -185,7 +202,7 @@ reporting to a remote service from CI has not been delivered.
 
 `main` carries the stable version; `dev` integrates current changes. Tool tests
 remain versioned with the code. Tests, labs, caches, and demos are not installed
-in the wheel. Live cloud auditing, DAST, AI, controlled registry publication,
+in the wheel. Live cloud auditing, DAST, controlled registry publication,
 and SARIF/HTML exports remain future extensions.
 
 ## License

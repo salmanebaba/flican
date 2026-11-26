@@ -131,7 +131,7 @@ def load_attested_execution(run_path: Path, store: StateStore | None = None) -> 
     journal = store if store is not None else StateStore()
     record = journal.get("run", root.name)
     if record is None or record["path"] != str(root):
-        raise ValueError("This run is not registered locally; create a fresh scan before syncing.")
+        raise ValueError("This run is not registered locally; create a fresh scan using the same Flican state.")
     manifest_path = root / "manifest.json"
     if manifest_path.is_symlink() or manifest_path.stat().st_size > MAX_ARTIFACT_BYTES:
         raise ValueError("Invalid scan manifest.")
@@ -189,9 +189,17 @@ def attest_execution(run_path: Path, run: Run) -> dict:
 def load_attested_run(run_path: Path, store: StateStore | None = None) -> tuple[dict, dict]:
     manifest = load_attested_execution(run_path, store)
     if manifest.get("mode", "scan") != "scan":
-        raise ValueError("This mode is not a security scan for DefectDojo; only source scan runs are supported.")
+        raise ValueError("This run is not a security scan. Use a standalone source scan run.")
     root = run_path.resolve(strict=True)
-    report = json.loads((root / "reports/findings.json").read_text(encoding="utf-8"))
+    relative = "reports/findings.json"
+    expected = manifest["artifacts"].get(relative)
+    if expected is None:
+        raise ValueError("The normalized report is missing from the attestation.")
+    with (root / relative).open("rb") as stream:
+        content = stream.read(MAX_ARTIFACT_BYTES + 1)
+    if len(content) > MAX_ARTIFACT_BYTES or digest(content) != expected:
+        raise ValueError(f"Scan artifact integrity check failed: {relative}")
+    report = json.loads(content)
     if not isinstance(report, dict) or report.get("schema_version") != 1 or not isinstance(report.get("scanners"), list):
         raise ValueError("Invalid normalized report.")
     if set(report["scanners"]) != set(manifest["profiles"]):

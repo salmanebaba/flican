@@ -5,18 +5,15 @@ import json
 import uuid
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
-from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from urllib.request import ProxyHandler, Request, build_opener
+
+from flican.core.http import NoRedirect
 
 
 class DojoAPIError(RuntimeError):
     def __init__(self, message: str, status: int | None = None):
         super().__init__(message)
         self.status = status
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, request, file, code, message, headers, newurl):
-        return None
 
 
 class DojoClient:

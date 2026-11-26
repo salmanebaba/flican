@@ -18,6 +18,7 @@ Paths below are relative to `src/flican/`:
 | `core/provenance.py`, `state.py`, `ci.py` | Local attestations, private state, CI preparation and collection |
 | `core/testing.py`, `building.py`, `oci.py` | Application test runner, BuildKit export, OCI validation |
 | `reporting/` | Generic findings export and explicit DefectDojo synchronization |
+| `reporting/ai.py` | LiteLLM profiles and advisory summaries of source scan findings |
 | `platform/` | Optional local DefectDojo Compose stack and bootstrap |
 | `rules/` | Bundled Semgrep rules and Checkov profile |
 
@@ -111,6 +112,13 @@ overrides the location. Trivy data is cached separately; see [TRIVY_DATABASE.md]
 - Dojo synchronization is explicit and currently accepts complete standalone
   source runs. Tests/build/image/pipeline results are collectable but are not
   imported into Dojo. Credentials/private state are not CI artifacts.
+- `flican explain` verifies a standalone source run and sends allowlisted
+  metadata for all selected findings in one request to a LiteLLM gateway. LiteLLM
+  manages upstream model routing, provider credentials, and spending limits.
+  The gateway profile lives in the scanned project's `flican.yaml` and its
+  key comes from the environment. Flican prints deterministic Trivy
+  remediation from the report before requesting the advisory AI summary.
+  The policy gate uses scanner findings. See [AI explanations](AI_EXPLANATIONS.md).
 
 ## Roadmap
 
@@ -118,7 +126,8 @@ overrides the location. Trivy data is cached separately; see [TRIVY_DATABASE.md]
 - Finding triage context, scoped exceptions/VEX support, and clearer human summaries.
 - Portable project/branch identity, remote Dojo onboarding, and inter-runner provenance.
 - Additional language/rule coverage, Kubernetes checks, and SARIF/HTML exports.
-- Optional AI providers for finding explanations and remediation suggestions.
+- Factual AI summaries grounded in scanner counts, severities, and finding IDs.
+- AI explanations for image findings.
 - Explicitly scoped live cloud audits and DAST.
 - Independent rootless build support and controlled publication of evaluated images.
 

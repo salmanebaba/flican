@@ -14,6 +14,7 @@ data flow, trust boundaries, and planned extensions.
 | [SCAN_RESULT.md](SCAN_RESULT.md) | JSON run references and artifact collection |
 | [RUN_EXECUTION.md](RUN_EXECUTION.md) | Run/StageResult journals, states, and partial results |
 | [TRIVY_DATABASE.md](TRIVY_DATABASE.md) | Cache, updates, offline mode, and database pinning |
+| [AI_EXPLANATIONS.md](AI_EXPLANATIONS.md) | LiteLLM setup, source scan summaries, and report-based Trivy remediation |
 | [CHECKOV.md](CHECKOV.md) | Terraform/Dockerfile coverage and Flican severity policy |
 | [DEFECTDOJO.md](DEFECTDOJO.md) | Optional local reporting and its limits |
 | [APPLICATION_TESTS.md](APPLICATION_TESTS.md) | Optional application test runner and configuration |

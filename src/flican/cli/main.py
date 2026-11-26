@@ -45,6 +45,7 @@ from flican.cli.project import project_app
 from flican.cli.platform import platform_app
 from flican.cli.dojo import dojo_app
 from flican.cli.ci import ci_app
+from flican.cli.explain import explain
 from flican.cli.testing import test_project
 from flican.cli.building import build_project
 from flican.cli.images import image_app
@@ -66,6 +67,7 @@ app.add_typer(dojo_app, name="dojo")
 app.add_typer(ci_app, name="ci")
 app.command("test")(test_project)
 app.command("build")(build_project)
+app.command("explain")(explain)
 app.add_typer(image_app, name="image")
 app.add_typer(pipeline_app, name="pipeline")
 

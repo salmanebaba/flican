@@ -1,9 +1,75 @@
+import ipaddress
+import re
+from dataclasses import dataclass
 from pathlib import Path
 from pathlib import PurePosixPath
-import re
+from urllib.parse import urlsplit
+
 import yaml
 
 from flican.core.models import Severity
+
+
+DEFAULT_LITELLM_URL = "http://127.0.0.1:4000/v1"
+
+
+@dataclass(frozen=True)
+class AIProfile:
+    base_url: str
+    model: str
+    api_key_env: str | None
+    structured_output: bool = False
+
+
+def _validate_ai_url(url: object, allow_remote: bool) -> str:
+    if not isinstance(url, str) or len(url) > 2048 or any(
+        not char.isprintable() or char.isspace() or char in "\\?#" for char in url
+    ):
+        raise ValueError("Invalid AI profile base_url.")
+    try:
+        parsed = urlsplit(url)
+        host = parsed.hostname
+        port = parsed.port
+    except ValueError:
+        raise ValueError("Invalid AI profile base_url.") from None
+    if not host or parsed.username is not None or parsed.password is not None or port == 0:
+        raise ValueError("Invalid AI profile base_url.")
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = host == "localhost"
+    if parsed.scheme != "https" and not (parsed.scheme == "http" and loopback):
+        raise ValueError("AI endpoints require HTTPS except on loopback.")
+    if not loopback and not allow_remote:
+        raise ValueError("Set allow_remote: true in the AI profile to use a remote endpoint.")
+    return url.rstrip("/")
+
+
+def _validate_ai(value: object) -> dict[str, dict[str, AIProfile]]:
+    if not isinstance(value, dict) or value.keys() != {"profiles"} or not isinstance(value["profiles"], dict):
+        raise ValueError("ai must contain a profiles mapping.")
+    profiles = {}
+    allowed = {"model", "base_url", "api_key_env", "allow_remote", "structured_output"}
+    for name, profile in value["profiles"].items():
+        if not isinstance(name, str) or not name.strip() or not isinstance(profile, dict) or set(profile) - allowed:
+            raise ValueError("Invalid settings in ai.profiles.")
+        model = profile.get("model")
+        if not isinstance(model, str) or not model.strip() or len(model) > 256 or not model.isprintable():
+            raise ValueError("The AI profile needs a valid LiteLLM model alias.")
+        key_env = profile.get("api_key_env")
+        if "api_key_env" in profile and (
+            not isinstance(key_env, str) or not re.fullmatch(r"LITELLM_API_KEY(?:_[A-Z0-9_]{1,110})?", key_env)
+        ):
+            raise ValueError("api_key_env must name LITELLM_API_KEY or a variable beginning with LITELLM_API_KEY_.")
+        allow_remote = profile.get("allow_remote", False)
+        if type(allow_remote) is not bool:
+            raise ValueError("allow_remote must be a boolean.")
+        structured_output = profile.get("structured_output", False)
+        if type(structured_output) is not bool:
+            raise ValueError("structured_output must be a boolean.")
+        base_url = _validate_ai_url(profile.get("base_url", DEFAULT_LITELLM_URL), allow_remote)
+        profiles[name] = AIProfile(base_url, model.strip(), key_env, structured_output)
+    return {"profiles": profiles}
 
 
 def _project_relative(value: object, label: str) -> str:
@@ -122,7 +188,7 @@ def load_config(config_path: Path) -> dict:
 
     data["policy"] = {"fail_on": threshold}
 
-    if set(data) - {"schema_version", "project", "policy", "scanners", "tests", "build"}:
+    if set(data) - {"schema_version", "project", "policy", "scanners", "tests", "build", "ai"}:
         raise ValueError("Unknown configuration setting.")
     if set(project) - {"name", "exclude"}:
         raise ValueError("Unknown project setting.")
@@ -148,4 +214,6 @@ def load_config(config_path: Path) -> dict:
         data["tests"] = validate_tests(data["tests"])
     if "build" in data:
         data["build"] = validate_build(data["build"])
+    if "ai" in data:
+        data["ai"] = _validate_ai(data["ai"])
     return data
